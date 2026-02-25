@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Branded Coffee Equipment Planner</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 6px; font-size: 14px; }
+    th { background: #f5f5f5; }
+    input[type="number"] { width: 100px; }
+    .totals { margin-top: 20px; }
+    .totals div { margin: 4px 0; }
+    .category-row { font-weight: bold; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <h1>Branded Coffee Equipment Planner</h1>
+
+  <div class="totals">
+    <div>Budget Minimum: <strong>$15,000</strong></div>
+    <div>Budget Maximum: <strong>$30,000</strong></div>
+    <div>Grand Total: <span id="grand-total">$0</span></div>
+    <div>Remaining (Min): <span id="remaining-min">$15,000</span></div>
+    <div>Remaining (Max): <span id="remaining-max">$30,000</span></div>
+  </div>
+
+  <h2>Category Subtotals</h2>
+  <div id="category-totals"></div>
+
+  <h2>Equipment Checklist</h2>
+  <table id="equipment-table">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Item</th>
+        <th>Target Budget Range</th>
+        <th>Price (Actual)</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    // Seed data from your spreadsheet
+    const equipment = [
+      { category: "Espresso Equipment", item: "Espresso Machine (LUCCA A53 Mini V2)", target: "", price: "", notes: "" },
+      { category: "Espresso Equipment", item: "Commercial Espresso Grinder", target: "$500–$1,000 used", price: "", notes: "" },
+      { category: "Coffee Brewing Equipment", item: "Batch Drip Brewer", target: "$300–$600", price: "", notes: "" },
+      { category: "Coffee Brewing Equipment", item: "Drip Coffee Grinder", target: "$200–$500", price: "", notes: "" },
+      { category: "Power and Water Systems", item: "Generator (3,000–5,000W)", target: "$500–$1,500", price: "", notes: "" },
+      { category: "Sinks and Plumbing", item: "3-Compartment Sink", target: "$200–$500", price: "", notes: "" },
+      { category: "Refrigeration and Cold Storage", item: "Undercounter Refrigerator", target: "$400–$800 used", price: "", notes: "" },
+      { category: "POS, Electronics, Layout", item: "POS System", target: "$200–$400", price: "", notes: "" },
+      { category: "Bar Tools and Serving Ware", item: "Milk Pitchers (Multiple Sizes)", target: "", price: "", notes: "" },
+      { category: "Consumables (Initial Stock)", item: "Cups (3-Month Supply)", target: "$300–$500", price: "", notes: "" },
+      { category: "Trailer and Safety", item: "Used Coffee Trailer (8–12 ft)", target: "$8,000–$15,000", price: "", notes: "" },
+      { category: "Trailer and Safety", item: "DIY Build-Out Materials", target: "$1,000–$2,000", price: "", notes: "" }
+    ];
+
+    const BUDGET_MIN = 15000;
+    const BUDGET_MAX = 30000;
+
+    const tbody = document.querySelector("#equipment-table tbody");
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      equipment.forEach((row, index) => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${row.category}</td>
+          <td>${row.item}</td>
+          <td>${row.target || ""}</td>
+          <td>
+            <input type="number" min="0" step="1" data-index="${index}" class="price-input"
+                   value="${row.price || ""}">
+          </td>
+          <td>
+            <input type="text" data-index="${index}" class="notes-input"
+                   value="${row.notes || ""}" style="width: 100%;">
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.querySelectorAll(".price-input").forEach(input => {
+        input.addEventListener("input", onPriceChange);
+      });
+      document.querySelectorAll(".notes-input").forEach(input => {
+        input.addEventListener("input", onNotesChange);
+      });
+
+      recalcTotals();
+    }
+
+    function onPriceChange(e) {
+      const idx = e.target.getAttribute("data-index");
+      const value = parseFloat(e.target.value);
+      equipment[idx].price = isNaN(value) ? "" : value;
+      recalcTotals();
+    }
+
+    function onNotesChange(e) {
+      const idx = e.target.getAttribute("data-index");
+      equipment[idx].notes = e.target.value;
+    }
+
+    function recalcTotals() {
+      let grandTotal = 0;
+      const categoryTotals = {};
+
+      equipment.forEach(row => {
+        const price = typeof row.price === "number" ? row.price : 0;
+        grandTotal += price;
+        if (!categoryTotals[row.category]) categoryTotals[row.category] = 0;
+        categoryTotals[row.category] += price;
+      });
+
+      document.getElementById("grand-total").textContent = `$${grandTotal.toLocaleString()}`;
+      document.getElementById("remaining-min").textContent =
+        `$${(BUDGET_MIN - grandTotal).toLocaleString()}`;
+      document.getElementById("remaining-max").textContent =
+        `$${(BUDGET_MAX - grandTotal).toLocaleString()}`;
+
+      const catDiv = document.getElementById("category-totals");
+      catDiv.innerHTML = "";
+      Object.entries(categoryTotals).forEach(([cat, total]) => {
+        const div = document.createElement("div");
+        div.textContent = `${cat}: $${total.toLocaleString()}`;
+        catDiv.appendChild(div);
+      });
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
